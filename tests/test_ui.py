@@ -79,7 +79,7 @@ def test_main_window_exposes_system_theme_language_and_region_views(
     assert window.map_expand_button.text()
     assert isinstance(window.scroll_area, SmoothScrollArea)
     assert window.nav_keys == (
-        "overview", "diagnostics", "destinations", "history", "applications"
+        "overview", "diagnostics", "destinations", "history", "applications", "internet_monitor"
     )
     assert window.diagnostics_card is not None
     assert window.open_ping_button.text()
