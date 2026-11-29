@@ -166,7 +166,7 @@ def get_palette(theme: str) -> dict[str, str]:
             from PySide6.QtGui import QColor
 
             color = QColor(palette["accent"])
-            mix = QColor("#FFFFFF" if resolved == "dark" else "#000000")
+            mix = QColor("#000000" if resolved == "dark" else "#FFFFFF")
             ratio = 0.16
             blended = QColor(
                 round(color.red() * (1 - ratio) + mix.red() * ratio),
