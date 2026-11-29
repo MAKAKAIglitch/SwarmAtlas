@@ -576,6 +576,9 @@ class WorldMap(QWidget):
         map_muted = colors.get("muted", "#b8c2ce")
         map_line = colors.get("line", "#30445c")
         map_accent = colors.get("accent", "#60cdff")
+        map_surface_alt = colors.get("surface_alt", map_surface)
+        map_background = colors.get("bg", "#08111f")
+        map_icon_filter = "invert(.88)" if colors.get("high_contrast") == "true" or map_background.startswith("#1") else "none"
         return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -609,9 +612,10 @@ html,body,#map {{width:100%;height:100%;margin:0;padding:0;overflow:hidden;backg
 .legend-mixed {{background:#a78bfa;box-shadow:0 0 9px #a78bfa}}
 </style>
 <style>
+.html,body,#map {{ background: {map_background}; }}
 .maplibregl-ctrl-group {{ border: 1px solid {map_line}; background: {map_surface}; box-shadow: 0 2px 10px #0003; }}
 .maplibregl-ctrl-group button {{ background-color: {map_surface}; }}
-.maplibregl-ctrl-group button:hover {{ background-color: {colors.get("surface_alt", map_surface)}; }}
+.maplibregl-ctrl-group button:hover {{ background-color: {map_surface_alt}; }}
 .maplibregl-ctrl button .maplibregl-ctrl-icon {{ filter: { "invert(.88)" if colors.get("high_contrast") == "true" or colors.get("bg", "#10161D").startswith("#1") else "none" }; }}
 .maplibregl-ctrl-attrib {{ color: {map_muted}; background: {map_surface}e8!important; }}
 .maplibregl-ctrl-attrib a {{ color: {map_accent}; }}
@@ -1192,7 +1196,6 @@ class MainWindow(QMainWindow):
         window_bg = c["mica_window"] if self._mica_applied else c["bg"]
         surface = c["mica_surface"] if self._mica_applied else c["surface"]
         sidebar_surface = c["mica_sidebar"] if self._mica_applied else c["surface"]
-        high_contrast = c.get("high_contrast") == "true"
         self.setStyleSheet(
             f"""
             QMainWindow {{ background: {window_bg}; }}
