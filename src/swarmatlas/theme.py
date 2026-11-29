@@ -69,7 +69,7 @@ def system_theme() -> str:
         try:
             import winreg
 
-            key_path = r"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"
+            key_path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path) as key:
                 value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
             return "light" if int(value) else "dark"
@@ -232,7 +232,7 @@ def apply_windows_mica(window: Any, dark: bool) -> bool:
         try:
             with winreg.OpenKey(
                 winreg.HKEY_CURRENT_USER,
-                r"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
             ) as key:
                 transparency, _ = winreg.QueryValueEx(key, "EnableTransparency")
             if int(transparency) == 0:
