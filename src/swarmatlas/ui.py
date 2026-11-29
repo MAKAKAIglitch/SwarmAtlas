@@ -1224,10 +1224,6 @@ class MainWindow(QMainWindow):
             QComboBox::drop-down {{ border: 0; width: 24px; }}
             QCheckBox, QRadioButton {{ spacing: 8px; color: {c['text']}; }}
             QCheckBox::indicator, QRadioButton::indicator {{ width: 16px; height: 16px; }}
-            QCheckBox::indicator {{ border: 1px solid {c['muted']}; border-radius: 3px; background: {c['surface']}; }}
-            QCheckBox::indicator:checked {{ background: {c['accent']}; border-color: {c['accent']}; }}
-            QRadioButton::indicator {{ border: 1px solid {c['muted']}; border-radius: 8px; background: {c['surface']}; }}
-            QRadioButton::indicator:checked {{ border: 5px solid {c['accent']}; }}
             QTableWidget {{ background: {surface}; alternate-background-color: {c['surface_alt']}; color: {c['text']}; border: 0; gridline-color: {c['line']}; selection-background-color: {c['selection']}; outline: 0; }}
             QTableWidget::item {{ padding: 5px; border: 0; }}
             QHeaderView::section {{ background: {surface}; color: {c['muted']}; border: 0; border-bottom: 1px solid {c['line']}; padding: 8px 10px; font-weight: 600; }}
