@@ -78,6 +78,9 @@ def test_main_window_exposes_system_theme_language_and_region_views(
     assert window.regions_table.columnCount() == 2
     assert window.map_expand_button.text()
     assert isinstance(window.scroll_area, SmoothScrollArea)
+    assert "Segoe UI Variable" in window.styleSheet()
+    assert "QTabBar::tab:selected" in window.styleSheet()
+    assert "QLineEdit:focus" in window.styleSheet() or "QPushButton:focus" in window.styleSheet()
     assert window.nav_keys == (
         "overview", "diagnostics", "destinations", "history", "applications", "internet_monitor"
     )
@@ -475,3 +478,15 @@ def test_diagnostics_dialog_exposes_ping_and_icmp_traceroute() -> None:
     assert traceroute_dialog.tabs.currentIndex() == 1
     traceroute_dialog.close()
     app.processEvents()
+
+
+
+def test_world_map_uses_matching_light_and_dark_system_styles() -> None:
+    light = get_palette("light")
+    dark = get_palette("dark")
+    light_html = WorldMap._map_html(light["map_style"], light)
+    dark_html = WorldMap._map_html(dark["map_style"], dark)
+    assert "style:'https://tiles.openfreemap.org/styles/positron'" in light_html
+    assert "style:'https://tiles.openfreemap.org/styles/dark'" in dark_html
+    assert "background: #F3F3F3" in light_html
+    assert "background: #202020" in dark_html

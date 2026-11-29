@@ -106,3 +106,15 @@ def test_geoip_ready_status_is_localized() -> None:
         "ru",
     )
     assert translated.startswith("Подготовлены локальные базы GeoIP:")
+
+
+
+def test_fluent_palettes_include_system_adaptive_tokens() -> None:
+    light = get_palette("light")
+    dark = get_palette("dark")
+    assert light["map_style"] == "https://tiles.openfreemap.org/styles/positron"
+    assert dark["map_style"] == "https://tiles.openfreemap.org/styles/dark"
+    for palette in (light, dark):
+        assert palette["accent"].startswith("#")
+        assert palette["accent_text"] in {"#FFFFFF", "#101010"}
+        assert palette["high_contrast"] in {"true", "false"}
