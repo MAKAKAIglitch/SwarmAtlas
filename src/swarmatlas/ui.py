@@ -578,7 +578,7 @@ class WorldMap(QWidget):
         map_accent = colors.get("accent", "#60cdff")
         map_surface_alt = colors.get("surface_alt", map_surface)
         map_background = colors.get("bg", "#08111f")
-        map_icon_filter = "invert(.88)" if colors.get("high_contrast") == "true" or map_background.startswith("#1") else "none"
+        map_icon_filter = "invert(.88)" if (style_url or colors.get("map_style", "")).endswith("/dark") else "none"
         return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -1201,7 +1201,7 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(
             f"""
             QMainWindow {{ background: {window_bg}; }}
-            QWidget {{ color: {c['text']}; font-family: 'Segoe UI Variable', 'Segoe UI'; font-size: 9pt; }}
+            QWidget {{ color: {c['text']}; font-family: 'Segoe UI Variable', 'Segoe UI'; }}
             QLabel {{ background: transparent; }}
             QWidget#appRoot {{ background: {window_bg}; }}
             QWidget#content {{ background: transparent; }}
