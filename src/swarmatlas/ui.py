@@ -565,11 +565,17 @@ class WorldMap(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.web_view, 1)
-        html = self._map_html().replace("__ESTATS_REQUIREMENT__", json.dumps(self.requirement_text, ensure_ascii=False))
+        html = self._map_html(self.palette_colors.get("map_style", self.MAP_STYLE_URL), self.palette_colors).replace("__ESTATS_REQUIREMENT__", json.dumps(self.requirement_text, ensure_ascii=False))
         self.web_view.setHtml(html, QUrl("https://swarmatlas.invalid/"))
 
     @classmethod
-    def _map_html(cls) -> str:
+    def _map_html(cls, style_url: str | None = None, palette: dict[str, str] | None = None) -> str:
+        colors = palette or {}
+        map_surface = colors.get("surface", "#111e2e")
+        map_text = colors.get("text", "#e8eef6")
+        map_muted = colors.get("muted", "#b8c2ce")
+        map_line = colors.get("line", "#30445c")
+        map_accent = colors.get("accent", "#60cdff")
         return f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -601,6 +607,17 @@ html,body,#map {{width:100%;height:100%;margin:0;padding:0;overflow:hidden;backg
 .legend-upload {{background:#ff9854;box-shadow:0 0 9px #ff9854}}
 .legend-download {{background:#35c8ff;box-shadow:0 0 9px #35c8ff}}
 .legend-mixed {{background:#a78bfa;box-shadow:0 0 9px #a78bfa}}
+</style>
+<style>
+.maplibregl-ctrl-group {{ border: 1px solid {map_line}; background: {map_surface}; box-shadow: 0 2px 10px #0003; }}
+.maplibregl-ctrl-group button {{ background-color: {map_surface}; }}
+.maplibregl-ctrl-group button:hover {{ background-color: {colors.get("surface_alt", map_surface)}; }}
+.maplibregl-ctrl button .maplibregl-ctrl-icon {{ filter: { "invert(.88)" if colors.get("high_contrast") == "true" or colors.get("bg", "#10161D").startswith("#1") else "none" }; }}
+.maplibregl-ctrl-attrib {{ color: {map_muted}; background: {map_surface}e8!important; }}
+.maplibregl-ctrl-attrib a {{ color: {map_accent}; }}
+.maplibregl-popup-content {{ color: {map_text}; background: {map_surface}; border: 1px solid {map_line}; border-radius: 8px; font: 13px 'Segoe UI',sans-serif; padding: 13px; box-shadow: 0 8px 32px #0004; }}
+.swarm-popup-title {{ color: {map_text}; }}
+.swarm-popup-muted {{ color: {map_muted}; }}
 </style>
 </head><body>
 <div id="map"></div><div id="map-status"></div>
@@ -650,7 +667,7 @@ window.maplibregl=maplibregl;
  const status=document.getElementById('map-status');
  if(!window.maplibregl){{window.showMapError('Map renderer unavailable. Check access to unpkg.com.');return;}}
  const map=new maplibregl.Map({{
-  container:'map',style:'{cls.MAP_STYLE_URL}',center:[0,18],zoom:1.15,
+  container:'map',style:'{style_url or cls.MAP_STYLE_URL}',center:[0,18],zoom:1.15,
   minZoom:1,maxZoom:12,maxPitch:0,pitchWithRotate:false,dragRotate:false,
   touchPitch:false,renderWorldCopies:true,attributionControl:false,
   fadeDuration:0,refreshExpiredTiles:false,maxTileCacheSize:64,maxParallelImageRequests:8
@@ -1155,6 +1172,9 @@ class MainWindow(QMainWindow):
         color_signal = getattr(self._style_hints, "colorSchemeChanged", None)
         if color_signal is not None:
             color_signal.connect(self._on_system_theme_changed)
+        palette_signal = getattr(application, "paletteChanged", None) if application is not None else None
+        if palette_signal is not None:
+            palette_signal.connect(self._on_system_palette_changed)
 
     @Slot(str)
     def _on_worker_startup(self, status: str) -> None:
@@ -1172,32 +1192,55 @@ class MainWindow(QMainWindow):
         window_bg = c["mica_window"] if self._mica_applied else c["bg"]
         surface = c["mica_surface"] if self._mica_applied else c["surface"]
         sidebar_surface = c["mica_sidebar"] if self._mica_applied else c["surface"]
+        high_contrast = c.get("high_contrast") == "true"
         self.setStyleSheet(
             f"""
             QMainWindow {{ background: {window_bg}; }}
-            QWidget {{ color: {c['text']}; font-family: 'Segoe UI'; }}
+            QWidget {{ color: {c['text']}; font-family: 'Segoe UI Variable', 'Segoe UI'; font-size: 9pt; }}
             QLabel {{ background: transparent; }}
             QWidget#appRoot {{ background: {window_bg}; }}
             QWidget#content {{ background: transparent; }}
             QFrame#sidebar {{ background: {sidebar_surface}; border-right: 1px solid {c['line']}; }}
-            QFrame#card, QWidget#card {{ background: {surface}; border: 1px solid {c['line']}; border-radius: 12px; }}
-            QPushButton#nav {{ text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; color: {c['muted']}; background: transparent; }}
+            QFrame#card, QWidget#card {{ background: {surface}; border: 1px solid {c['line']}; border-radius: 8px; }}
+            QFrame#diagnosticTool {{ background: {c['surface_alt']}; border: 1px solid {c['line']}; border-radius: 8px; }}
+            QPushButton {{ min-height: 30px; padding: 4px 12px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: {c['text']}; }}
+            QPushButton:focus, QComboBox:focus, QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QTextEdit:focus {{ border: 2px solid {c['accent']}; }}
+            QPushButton:disabled {{ color: {c['muted']}; }}
+            QPushButton#nav {{ min-height: 34px; text-align: left; padding: 5px 12px; border: 0; border-radius: 4px; color: {c['muted']}; background: transparent; }}
             QPushButton#nav:hover {{ background: {c['surface_alt']}; color: {c['text']}; }}
-            QPushButton#nav[active="true"] {{ background: {c['accent_light']}; color: {c['accent']}; font-weight: 600; }}
-            QFrame#diagnosticTool {{ background: {c['surface_alt']}; border: 1px solid {c['line']}; border-radius: 10px; }}
-            QPushButton#primary {{ background: {c['accent']}; color: white; border: 1px solid {c['accent']}; border-radius: 8px; padding: 8px 13px; font-weight: 600; }}
-            QPushButton#primary:hover {{ border-color: {c['text']}; }}
-            QComboBox {{ background: {c['surface_alt']}; color: {c['text']}; border: 1px solid {c['line']}; border-radius: 8px; padding: 7px 9px; min-width: 138px; }}
-            QComboBox:hover {{ border-color: {c['accent']}; }}
-            QComboBox QAbstractItemView {{ background: {c['surface']}; color: {c['text']}; border: 1px solid {c['line']}; selection-background-color: {c['selection']}; outline: 0; padding: 4px; }}
-            QPushButton#quiet {{ background: {c['surface_alt']}; color: {c['text']}; border: 1px solid {c['line']}; border-radius: 8px; padding: 8px 12px; }}
-            QPushButton#quiet:hover {{ border-color: {c['accent']}; }}
-            QTableWidget {{ background: {surface}; alternate-background-color: {c['surface_alt']}; color: {c['text']}; border: 0; gridline-color: {c['line']}; selection-background-color: {c['selection']}; }}
-            QHeaderView::section {{ background: {surface}; color: {c['muted']}; border: 0; border-bottom: 1px solid {c['line']}; padding: 8px; }}
+            QPushButton#nav[active="true"] {{ background: {c['accent_light']}; color: {c['accent']}; font-weight: 600; border-left: 3px solid {c['accent']}; padding-left: 9px; }}
+            QPushButton#primary {{ background: {c['accent']}; color: {c['accent_text']}; border: 1px solid {c['accent']}; border-radius: 4px; padding: 5px 14px; font-weight: 600; }}
+            QPushButton#primary:hover {{ background: {c['accent_light']}; color: {c['text']}; }}
+            QPushButton#quiet {{ background: {c['surface_alt']}; color: {c['text']}; border: 1px solid {c['line']}; border-radius: 4px; padding: 5px 12px; }}
+            QPushButton#quiet:hover {{ background: {c['accent_light']}; border-color: {c['accent']}; }}
+            QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit, QDateTimeEdit, QTextEdit, QPlainTextEdit {{ background: {c['surface_alt']}; color: {c['text']}; border: 1px solid {c['line']}; border-radius: 4px; padding: 6px 9px; min-height: 20px; selection-background-color: {c['selection']}; }}
+            QComboBox:hover, QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QDateEdit:hover, QTimeEdit:hover, QDateTimeEdit:hover {{ border-color: {c['muted']}; }}
+            QComboBox QAbstractItemView {{ background: {surface}; color: {c['text']}; border: 1px solid {c['line']}; selection-background-color: {c['selection']}; outline: 0; padding: 4px; }}
+            QComboBox::drop-down {{ border: 0; width: 24px; }}
+            QCheckBox, QRadioButton {{ spacing: 8px; color: {c['text']}; }}
+            QCheckBox::indicator, QRadioButton::indicator {{ width: 16px; height: 16px; }}
+            QCheckBox::indicator {{ border: 1px solid {c['muted']}; border-radius: 3px; background: {c['surface']}; }}
+            QCheckBox::indicator:checked {{ background: {c['accent']}; border-color: {c['accent']}; }}
+            QRadioButton::indicator {{ border: 1px solid {c['muted']}; border-radius: 8px; background: {c['surface']}; }}
+            QRadioButton::indicator:checked {{ border: 5px solid {c['accent']}; }}
+            QTableWidget {{ background: {surface}; alternate-background-color: {c['surface_alt']}; color: {c['text']}; border: 0; gridline-color: {c['line']}; selection-background-color: {c['selection']}; outline: 0; }}
+            QTableWidget::item {{ padding: 5px; border: 0; }}
+            QHeaderView::section {{ background: {surface}; color: {c['muted']}; border: 0; border-bottom: 1px solid {c['line']}; padding: 8px 10px; font-weight: 600; }}
             QTableCornerButton::section {{ background: {surface}; border: 0; }}
+            QTabWidget::pane {{ border: 1px solid {c['line']}; border-radius: 6px; top: -1px; background: {surface}; }}
+            QTabBar::tab {{ background: transparent; color: {c['muted']}; padding: 8px 14px; border-bottom: 2px solid transparent; }}
+            QTabBar::tab:selected {{ color: {c['accent']}; border-bottom: 2px solid {c['accent']}; }}
+            QTabBar::tab:hover {{ color: {c['text']}; background: {c['surface_alt']}; }}
+            QProgressBar {{ background: {c['surface_alt']}; border: 0; border-radius: 3px; text-align: center; color: {c['text']}; }}
+            QProgressBar::chunk {{ background: {c['accent']}; border-radius: 3px; }}
+            QToolTip {{ background: {surface}; color: {c['text']}; border: 1px solid {c['line']}; padding: 5px 8px; }}
+            QMenu {{ background: {surface}; color: {c['text']}; border: 1px solid {c['line']}; padding: 4px; }}
+            QMenu::item {{ padding: 6px 24px 6px 10px; border-radius: 3px; }}
+            QMenu::item:selected {{ background: {c['accent_light']}; color: {c['text']}; }}
             QScrollArea {{ border: 0; background: transparent; }}
-            QScrollBar:vertical {{ background: {window_bg}; width: 9px; margin: 0; }}
+            QScrollBar:vertical {{ background: transparent; width: 8px; margin: 0; }}
             QScrollBar::handle:vertical {{ background: {c['scroll']}; min-height: 24px; border-radius: 4px; }}
+            QScrollBar::handle:vertical:hover {{ background: {c['muted']}; }}
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
             QStatusBar {{ background: {surface}; color: {c['muted']}; border-top: 1px solid {c['line']}; }}
             """
@@ -1640,9 +1683,16 @@ class MainWindow(QMainWindow):
 
     def _on_system_theme_changed(self, *_args: Any) -> None:
         if self.config.theme == "system":
-            new_theme = resolve_theme("system")
-            if new_theme != self.current_theme:
-                self._rebuild_ui()
+            self._refresh_system_appearance()
+
+    def _on_system_palette_changed(self, *_args: Any) -> None:
+        self._refresh_system_appearance()
+
+    def _refresh_system_appearance(self) -> None:
+        new_theme = resolve_theme(self.config.theme)
+        new_palette = get_palette(new_theme)
+        if new_theme != self.current_theme or new_palette != self.palette:
+            self._rebuild_ui()
 
     def change_theme(self) -> None:
         preference = str(self.theme_combo.currentData() or "system")
