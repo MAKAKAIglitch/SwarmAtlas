@@ -616,10 +616,12 @@ html,body,#map {{ background: {map_background}; }}
 .maplibregl-ctrl-group {{ border: 1px solid {map_line}; background: {map_surface}; box-shadow: 0 2px 10px #0003; }}
 .maplibregl-ctrl-group button {{ background-color: {map_surface}; }}
 .maplibregl-ctrl-group button:hover {{ background-color: {map_surface_alt}; }}
-.maplibregl-ctrl button .maplibregl-ctrl-icon {{ filter: { "invert(.88)" if colors.get("high_contrast") == "true" or colors.get("bg", "#10161D").startswith("#1") else "none" }; }}
+.maplibregl-ctrl button .maplibregl-ctrl-icon {{ filter: {map_icon_filter}; }}
 .maplibregl-ctrl-attrib {{ color: {map_muted}; background: {map_surface}e8!important; }}
 .maplibregl-ctrl-attrib a {{ color: {map_accent}; }}
 .maplibregl-popup-content {{ color: {map_text}; background: {map_surface}; border: 1px solid {map_line}; border-radius: 8px; font: 13px 'Segoe UI',sans-serif; padding: 13px; box-shadow: 0 8px 32px #0004; }}
+.maplibregl-popup-tip {{ border-top-color: {map_surface}; border-bottom-color: {map_surface}; }}
+#map-status, #map-legend {{ color: {map_text}; background: {map_surface}e8; border: 1px solid {map_line}; }}
 .swarm-popup-title {{ color: {map_text}; }}
 .swarm-popup-muted {{ color: {map_muted}; }}
 </style>
