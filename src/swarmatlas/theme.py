@@ -218,8 +218,8 @@ def resolve_language(preference: str) -> str:
 
 
 def apply_windows_mica(window: Any, dark: bool) -> bool:
-    """Enable Windows 11 Mica when transparency is enabled and HC mode is off."""
-    if sys.platform != "win32" or system_high_contrast():
+    """Apply or clear the Windows 11 Mica backdrop according to system settings."""
+    if sys.platform != "win32":
         return False
 
     try:
@@ -229,14 +229,15 @@ def apply_windows_mica(window: Any, dark: bool) -> bool:
 
         if sys.getwindowsversion().build < 22621:
             return False
+
+        backdrop_enabled = not system_high_contrast()
         try:
             with winreg.OpenKey(
                 winreg.HKEY_CURRENT_USER,
                 r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
             ) as key:
                 transparency, _ = winreg.QueryValueEx(key, "EnableTransparency")
-            if int(transparency) == 0:
-                return False
+            backdrop_enabled = backdrop_enabled and int(transparency) != 0
         except (OSError, ValueError, TypeError):
             pass
 
@@ -251,10 +252,11 @@ def apply_windows_mica(window: Any, dark: bool) -> bool:
         dwmapi.DwmSetWindowAttribute(
             hwnd, 20, ctypes.byref(dark_value), ctypes.sizeof(dark_value)
         )
-        backdrop_value = ctypes.c_int(2)
+        # DWMSBT_MAINWINDOW=2; DWMSBT_NONE=1 clears an earlier Mica backdrop.
+        backdrop_value = ctypes.c_int(2 if backdrop_enabled else 1)
         result = dwmapi.DwmSetWindowAttribute(
             hwnd, 38, ctypes.byref(backdrop_value), ctypes.sizeof(backdrop_value)
         )
-        return result == 0
+        return backdrop_enabled and result == 0
     except Exception:
         return False
