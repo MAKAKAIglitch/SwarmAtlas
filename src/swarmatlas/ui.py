@@ -612,7 +612,7 @@ html,body,#map {{width:100%;height:100%;margin:0;padding:0;overflow:hidden;backg
 .legend-mixed {{background:#a78bfa;box-shadow:0 0 9px #a78bfa}}
 </style>
 <style>
-.html,body,#map {{ background: {map_background}; }}
+html,body,#map {{ background: {map_background}; }}
 .maplibregl-ctrl-group {{ border: 1px solid {map_line}; background: {map_surface}; box-shadow: 0 2px 10px #0003; }}
 .maplibregl-ctrl-group button {{ background-color: {map_surface}; }}
 .maplibregl-ctrl-group button:hover {{ background-color: {map_surface_alt}; }}
